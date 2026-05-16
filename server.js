@@ -8,9 +8,18 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Health check route (VERY IMPORTANT for Render)
+app.get("/", (req, res) => {
+  res.send("AI Backend is running");
+});
+
 app.post("/ask-ai", async (req, res) => {
   try {
     const { prompt } = req.body;
+
+    if (!prompt) {
+      return res.status(400).json({ error: "Prompt is required" });
+    }
 
     const response = await axios.post(
       "https://api.openai.com/v1/chat/completions",
@@ -19,10 +28,14 @@ app.post("/ask-ai", async (req, res) => {
         messages: [
           {
             role: "system",
-            content: "You are a freelancing mentor AI."
+            content: "You are a strict freelancing mentor AI. Give short, practical answers."
           },
-          { role: "user", content: prompt }
-        ]
+          {
+            role: "user",
+            content: prompt
+          }
+        ],
+        temperature: 0.7
       },
       {
         headers: {
@@ -33,14 +46,20 @@ app.post("/ask-ai", async (req, res) => {
     );
 
     res.json(response.data);
+
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("AI Error:", err.response?.data || err.message);
+
+    res.status(500).json({
+      error: "AI request failed",
+      details: err.response?.data || err.message
+    });
   }
 });
 
 // IMPORTANT FOR RENDER
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 10000;
 
 app.listen(PORT, () => {
-  console.log("Server running on port", PORT);
+  console.log(`Server running on port ${PORT}`);
 });
